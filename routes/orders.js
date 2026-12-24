@@ -5,6 +5,7 @@ var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
 var orders = require('../lib/orders');
 var ledger = require('../lib/ledger');
+var dates = require('../lib/dates');
 
 var router = express.Router();
 
@@ -16,6 +17,15 @@ router.get('/orders', function (req, res) {
     from: req.query.from || '',
     to: req.query.to || ''
   };
+  var from = filters.from ? dates.normalizeDateKey(filters.from) : '';
+  var to = filters.to ? dates.normalizeDateKey(filters.to) : '';
+  var valid = function (d) { return !d || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d))); };
+  if (!valid(from) || !valid(to)) {
+    return res.status(400).json({ error: 'Enter dates as YYYY-MM-DD or DD/MM/YYYY' });
+  }
+  if (from && to && from > to) {
+    return res.status(400).json({ error: 'The From date is after the To date' });
+  }
   res.json(orders.list(db, filters));
 });
 
@@ -47,6 +57,14 @@ router.post('/orders', function (req, res) {
     return res.status(400).json({ error: 'Customer name must be text' });
   }
 
+  if (body.customer && body.customer.length > 100) {
+    return res.status(400).json({ error: 'Customer name must be 100 characters or fewer' });
+  }
+  var rawId = body.customerId;
+  if (rawId != null && rawId !== '' && !/^[1-9]\d*$/.test(String(rawId))) {
+    return res.status(400).json({ error: 'Invalid customer ID' });
+  }
+
   for (var i = 0; i < body.items.length; i++) {
     if (!body.items[i]) {
       return res.status(400).json({ error: 'Invalid order line' });
@@ -55,7 +73,8 @@ router.post('/orders', function (req, res) {
     if (!p) {
       return res.status(400).json({ error: 'Unknown product ID ' + body.items[i].id });
     }
-    var q = Number(body.items[i].qty);
+    var rawQty = body.items[i].qty;
+    var q = typeof rawQty === 'number' || typeof rawQty === 'string' ? Number(rawQty) : NaN;
     if (!Number.isInteger(q) || q < 1) {
       return res.status(400).json({ error: 'Quantity must be a whole number of 1 or more' });
     }
@@ -131,6 +150,9 @@ router.post('/orders', function (req, res) {
 router.post('/orders/:id/cancel', function (req, res) {
   var db = store.read();
   var reason = (req.body && req.body.reason) ? req.body.reason : 'Cancelled from order desk';
+  if (typeof reason !== 'string' || reason.length > 200) {
+    return res.status(400).json({ error: 'Reason must be text of 200 characters or fewer' });
+  }
   var result = orders.cancel(db, req.params.id, reason);
 
   if (!result.ok) {

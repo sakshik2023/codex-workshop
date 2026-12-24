@@ -13,6 +13,16 @@ var customerRoutes = require('./routes/customers');
 var reportRoutes = require('./routes/reports');
 
 var app = express();
+app.disable('x-powered-by');
+app.use(function (req, res, next) {
+  res.set('X-Frame-Options', 'DENY');
+  res.set('X-Content-Type-Options', 'nosniff');
+  // Another website cannot send JSON here without permission, so require it for changes
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !/^application\/json/i.test(req.headers['content-type'] || '')) {
+    return res.status(415).json({ error: 'Send requests as application/json' });
+  }
+  next();
+});
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -20,6 +30,9 @@ app.use('/api', productRoutes);
 app.use('/api', orderRoutes);
 app.use('/api', customerRoutes);
 app.use('/api', reportRoutes);
+app.use('/api', function (req, res) {
+  res.status(404).json({ error: 'Not found' });
+});
 
 // Added Nov 2021 (Neha): Printable HTML invoice view for the accountant
 app.get('/orders/:id/invoice', function (req, res) {

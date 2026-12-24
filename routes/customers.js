@@ -20,8 +20,8 @@ router.post('/customers/:id/settle', function (req, res) {
   if (['cash', 'upi', 'neft'].indexOf(mode) === -1) {
     return res.status(400).json({ error: 'Settlement mode must be cash, upi or neft' });
   }
-  if (body.note != null && typeof body.note !== 'string') {
-    return res.status(400).json({ error: 'Note must be text' });
+  if (body.note != null && (typeof body.note !== 'string' || body.note.length > 200)) {
+    return res.status(400).json({ error: 'Note must be text of 200 characters or fewer' });
   }
   var result = ledger.recordSettlement(
     db,
