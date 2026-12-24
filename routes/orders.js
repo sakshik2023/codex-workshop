@@ -147,6 +147,17 @@ router.post('/orders', function (req, res) {
   res.status(201).json(order);
 });
 
+router.post('/orders/:id/complete', function (req, res) {
+  var db = store.read();
+  var result = orders.complete(db, req.params.id);
+  if (!result.ok) {
+    return res.status(400).json({ error: result.error });
+  }
+  store.appendAudit(db, 'ORDER_COMPLETED', 'Order #' + result.order.id + ' completed');
+  store.write(db);
+  res.json(result.order);
+});
+
 router.post('/orders/:id/cancel', function (req, res) {
   var db = store.read();
   var reason = (req.body && req.body.reason) ? req.body.reason : 'Cancelled from order desk';

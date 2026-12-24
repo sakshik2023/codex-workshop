@@ -6,6 +6,7 @@ var config = require('./config');
 var store = require('./lib/store');
 var orders = require('./lib/orders');
 var invoice = require('./lib/invoice');
+var ledger = require('./lib/ledger');
 
 var productRoutes = require('./routes/products');
 var orderRoutes = require('./routes/orders');
@@ -39,7 +40,7 @@ app.get('/orders/:id/invoice', function (req, res) {
   var db = store.read();
   var o = orders.get(db, req.params.id);
   if (!o) return res.status(404).send('Order not found');
-  res.send(invoice.render(o));
+  res.send(invoice.render(o, ledger.findCustomer(db, o.customerId)));
 });
 
 // Answer bad requests with plain JSON instead of a stack trace

@@ -243,6 +243,7 @@ function loadProducts() {
   get('/api/products', function (data) {
     if (!data) return;
     allProducts = data;
+    renderCategoryPills();
     renderCatalogTable();
     renderInventoryAuditTable();
   });
@@ -303,6 +304,9 @@ function loadOrders() {
       }).join(', ');
 
       var st = o.status || 'completed';
+      var completeBtn = st === 'pending'
+        ? ' <button type="button" class="btn btn-ghost btn-sm" onclick="completeOrder(' + o.id + ')">Complete</button>'
+        : '';
       var cancelBtn = st !== 'cancelled'
         ? ' <button type="button" class="btn btn-danger-outline" onclick="cancelOrder(' + o.id + ')">Cancel</button>'
         : '';
@@ -321,6 +325,7 @@ function loadOrders() {
         '<td><span class="status-pill ' + st + '">' + st + '</span></td>' +
         '<td class="r" style="white-space:nowrap">' +
         '<a class="btn-link" href="/orders/' + o.id + '/invoice" target="_blank">Invoice &nearr;</a>' +
+        completeBtn +
         cancelBtn +
         '</td>' +
         '</tr>';
@@ -333,6 +338,17 @@ function loadOrders() {
     document.querySelector('#orders tbody').innerHTML = html;
   });
 }
+
+window.completeOrder = function (orderId) {
+  var msgEl = document.getElementById('orders-action-msg');
+  post('/api/orders/' + orderId + '/complete', {}, function (status, res) {
+    msgEl.className = status === 200 ? 'ok' : 'err';
+    msgEl.textContent = status === 200 ? 'Order #' + orderId + ' marked as completed.'
+      : ((res && res.error) || 'Failed to complete order');
+    loadOrders();
+    loadDashboardSummary();
+  });
+};
 
 window.cancelOrder = function (orderId) {
   var msgEl = document.getElementById('orders-action-msg');
@@ -492,24 +508,44 @@ document.getElementById('pos-search').oninput = function () {
   renderCatalogTable();
 };
 
-var catButtons = document.querySelectorAll('#pos-categories .cat-pill');
-for (var cIdx = 0; cIdx < catButtons.length; cIdx++) {
-  catButtons[cIdx].onclick = function () {
-    activeCategory = this.getAttribute('data-cat');
-    for (var j = 0; j < catButtons.length; j++) {
-      catButtons[j].className = 'cat-pill';
-    }
-    this.className = 'cat-pill active';
-    renderCatalogTable();
-  };
+// One handler per container, so buttons added from server data work too
+document.getElementById('pos-categories').onclick = function (event) {
+  var button = event.target.closest('.cat-pill');
+  if (!button) return;
+  activeCategory = button.getAttribute('data-cat');
+  var buttons = this.querySelectorAll('.cat-pill');
+  for (var j = 0; j < buttons.length; j++) {
+    buttons[j].className = buttons[j] === button ? 'cat-pill active' : 'cat-pill';
+  }
+  renderCatalogTable();
+};
+
+document.getElementById('promo-chips').onclick = function (event) {
+  var chip = event.target.closest('.promo-chip');
+  if (!chip) return;
+  document.getElementById('coupon').value = chip.getAttribute('data-code');
+  updateCartPreview();
+};
+
+function renderCategoryPills() {
+  var names = [];
+  allProducts.forEach(function (p) {
+    if (names.indexOf(p.category) === -1) names.push(p.category);
+  });
+  document.getElementById('pos-categories').innerHTML = ['all'].concat(names).map(function (name) {
+    return '<button type="button" class="cat-pill' + (name === activeCategory ? ' active' : '') +
+      '" data-cat="' + escapeHtml(name) + '">' + escapeHtml(name === 'all' ? 'All Items' : name) + '</button>';
+  }).join('');
 }
 
-var promoChips = document.querySelectorAll('#promo-chips .promo-chip');
-for (var pIdx = 0; pIdx < promoChips.length; pIdx++) {
-  promoChips[pIdx].onclick = function () {
-    document.getElementById('coupon').value = this.getAttribute('data-code');
-    updateCartPreview();
-  };
+function loadCoupons() {
+  get('/api/coupons', function (data) {
+    if (!Array.isArray(data)) return;
+    document.getElementById('promo-chips').innerHTML = data.map(function (c) {
+      return '<span class="promo-chip" data-code="' + escapeHtml(c.code) + '" title="' +
+        escapeHtml(c.description) + '">' + escapeHtml(c.code) + '</span>';
+    }).join('');
+  });
 }
 
 document.getElementById('coupon').oninput = function () {
@@ -627,6 +663,7 @@ document.getElementById('btn-record-settlement').onclick = function () {
 
 // Initial boot
 loadProducts();
+loadCoupons();
 loadCustomersDropdown();
 loadDashboardSummary();
 loadGstReconciliation();
