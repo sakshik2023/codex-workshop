@@ -2,10 +2,12 @@ var allProducts = [];
 var cartQuantities = {}; // productId -> qty
 var activeCategory = 'all';
 var customersList = [];
+var previewRequestNo = 0;
 
 function get(url, cb) {
   var x = new XMLHttpRequest();
   x.open('GET', url);
+  x.onerror = function () { cb(null, 0); };
   x.onload = function () {
     try {
       cb(JSON.parse(x.responseText), x.status);
@@ -20,6 +22,7 @@ function post(url, data, cb) {
   var x = new XMLHttpRequest();
   x.open('POST', url);
   x.setRequestHeader('Content-Type', 'application/json');
+  x.onerror = function () { cb(0, { error: 'Cannot reach the server' }); };
   x.onload = function () {
     var parsed = {};
     try {
@@ -173,6 +176,8 @@ function updateCartPreview() {
   }
   countEl.textContent = items.length + ' SKUs, ' + totalUnits + ' units';
 
+  var requestNo = ++previewRequestNo;
+
   if (!items.length) {
     listEl.className = 'cart-items-empty';
     listEl.innerHTML = 'No items selected yet. Adjust quantities in the catalog table.';
@@ -196,6 +201,7 @@ function updateCartPreview() {
   listEl.innerHTML = miniHtml;
 
   post('/api/pricing/preview', { items: items, coupon: couponCode }, function (status, res) {
+    if (requestNo !== previewRequestNo) return; // a newer preview is on its way
     if (!res || !res.totals) return;
     var t = res.totals;
     document.getElementById('preview-subtotal').textContent = fmtMoney(t.subtotal);
@@ -278,7 +284,7 @@ function loadOrders() {
       html += '<tr>' +
         '<td><strong>#' + o.id + '</strong></td>' +
         '<td>' + o.date + '</td>' +
-        '<td><strong>' + (o.customer || 'Walk-in') + '</strong></td>' +
+        '<td><strong>' + escapeHtml(o.customer || 'Walk-in') + '</strong></td>' +
         '<td style="max-width:260px;font-size:12px;color:#475569">' + itemSummary + '</td>' +
         '<td><span class="sku-code">' + (o.paymentMode || 'cash').toUpperCase() + '</span></td>' +
         '<td>' + (o.coupon ? '<span class="gst-badge">' + o.coupon + '</span>' : '<span style="color:#94a3b8">-</span>') + '</td>' +
@@ -349,7 +355,7 @@ function renderKhataTable(customers, settlements) {
     var s = settlements[j];
     feedHtml += '<div class="settlement-card">' +
       '<div class="settlement-card-top"><span>' + s.customerName + '</span><span style="color:#15803d">+' + fmtMoney(s.amount) + '</span></div>' +
-      '<div class="settlement-card-sub">' + s.date + ' · ' + String(s.mode).toUpperCase() + ' · ' + escapeHtml(s.note || '') + '</div>' +
+      '<div class="settlement-card-sub">' + s.date + ' · ' + escapeHtml(String(s.mode).toUpperCase()) + ' · ' + escapeHtml(s.note || '') + '</div>' +
       '</div>';
   }
   document.getElementById('settlements-list').innerHTML = feedHtml || '<div class="prod-cat">No settlements logged yet.</div>';
@@ -415,7 +421,7 @@ function loadGstReconciliation() {
       html += '<tr>' +
         '<td><a class="btn-link" href="/orders/' + r.orderId + '/invoice" target="_blank">#' + r.orderId + ' &nearr;</a></td>' +
         '<td>' + r.date + '</td>' +
-        '<td>' + r.customer + '</td>' +
+        '<td>' + escapeHtml(r.customer) + '</td>' +
         '<td>' + (r.coupon ? '<span class="gst-badge">' + r.coupon + '</span>' : '-') + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerSubtotal) + '</td>' +
         '<td class="r">-' + fmtMoney(r.ledgerDiscount) + '</td>' +
@@ -526,6 +532,13 @@ document.getElementById('place').onclick = function () {
   post('/api/orders', payload, function (status, res) {
     if (status === 201) {
       cartQuantities = {};
+      // Start the next bill clean so it cannot inherit this customer or coupon
+      document.getElementById('coupon').value = '';
+      document.getElementById('customer').value = '';
+      document.getElementById('customer-select').value = '';
+      document.getElementById('walkin-name-group').style.display = '';
+      document.getElementById('payment-mode').value = 'cash';
+      document.getElementById('order-status').value = 'completed';
       msg.className = 'ok';
       msg.innerHTML = '<strong>Order #' + res.id + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
         ' &middot; <a href="/orders/' + res.id + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
@@ -535,7 +548,7 @@ document.getElementById('place').onclick = function () {
       loadCustomersDropdown();
     } else {
       msg.className = 'err';
-      msg.innerHTML = (res && res.error) ? res.error : 'Order failed';
+      msg.textContent = (res && res.error) ? res.error : 'Order failed';
     }
   });
 };

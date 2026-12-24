@@ -29,6 +29,13 @@ app.get('/orders/:id/invoice', function (req, res) {
   res.send(invoice.render(o));
 });
 
+// Answer bad requests with plain JSON instead of a stack trace
+app.use(function (err, req, res, next) {
+  if (res.headersSent) return next(err);
+  var status = err.status || 500;
+  res.status(status).json({ error: status < 500 ? 'Invalid request' : 'Server error' });
+});
+
 // app.get('/api/orders/:id/pdf', function (req, res) { ... });  // never finished
 
 if (require.main === module) {

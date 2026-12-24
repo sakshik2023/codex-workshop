@@ -31,17 +31,34 @@ router.post('/orders', function (req, res) {
   var body = req.body || {};
   var items = [];
 
-  if (!body.items || !body.items.length) {
+  if (!Array.isArray(body.items) || !body.items.length) {
     return res.status(400).json({ error: 'Pick at least one item to place an order' });
   }
 
+  var status = body.status || 'completed';
+  if (status !== 'completed' && status !== 'pending') {
+    return res.status(400).json({ error: 'Status must be completed or pending' });
+  }
+  var paymentMode = String(body.paymentMode || 'cash').toLowerCase();
+  if (['cash', 'upi', 'khata'].indexOf(paymentMode) === -1) {
+    return res.status(400).json({ error: 'Payment mode must be cash, upi or khata' });
+  }
+  if (body.customer != null && typeof body.customer !== 'string') {
+    return res.status(400).json({ error: 'Customer name must be text' });
+  }
+
   for (var i = 0; i < body.items.length; i++) {
+    if (!body.items[i]) {
+      return res.status(400).json({ error: 'Invalid order line' });
+    }
     var p = inventory.find(db.products, body.items[i].id);
     if (!p) {
       return res.status(400).json({ error: 'Unknown product ID ' + body.items[i].id });
     }
-    var q = parseInt(body.items[i].qty, 10);
-    if (!q || q < 1) q = 1;
+    var q = Number(body.items[i].qty);
+    if (!Number.isInteger(q) || q < 1) {
+      return res.status(400).json({ error: 'Quantity must be a whole number of 1 or more' });
+    }
 
     // Note: hsn is stored on line items; tax slab is resolved via lib/tax.js
     items.push({
@@ -69,15 +86,15 @@ router.post('/orders', function (req, res) {
   }
 
   var totals = pricing.computeTotals(items, rawCoupon);
-  var paymentMode = (body.paymentMode || 'cash').toLowerCase();
   var customerName = (body.customer || '').trim() || 'Walk-in';
   var customerId = body.customerId ? Number(body.customerId) : null;
 
   if (customerId) {
     var custObj = ledger.findCustomer(db, customerId);
-    if (custObj) {
-      customerName = custObj.name;
+    if (!custObj) {
+      return res.status(400).json({ error: 'Customer account not found' });
     }
+    customerName = custObj.name;
   }
 
   if (paymentMode === 'khata') {
@@ -96,7 +113,7 @@ router.post('/orders', function (req, res) {
     customer: customerName,
     customerId: customerId,
     paymentMode: paymentMode,
-    status: body.status || 'completed',
+    status: status,
     items: items,
     coupon: rawCoupon,
     subtotal: totals.subtotal,
