@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="sans-serif" font-size="14">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="1200" height="800" fill="#fff"/>
+<text x="30" y="36" font-size="22" font-weight="bold">ShopLedger architecture and order placement</text>
+<rect x="30" y="70" width="200" height="80" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="42" y="92" font-weight="bold">public/ (browser UI)</text>
+<text x="42" y="110" font-size="12">index.html, js/app.js</text>
+<text x="42" y="127" font-size="12">css/style.css</text>
+<rect x="330" y="70" width="200" height="80" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="342" y="92" font-weight="bold">server.js</text>
+<text x="342" y="110" font-size="12">Express, static files,</text>
+<text x="342" y="127" font-size="12">/orders/:id/invoice</text>
+<rect x="640" y="70" width="200" height="80" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="652" y="92" font-weight="bold">config.js</text>
+<text x="652" y="110" font-size="12">shop, GST, coupons, port</text>
+<line x1="230" y1="110" x2="330" y2="110" stroke="#333" marker-end="url(#a)"/>
+<text x="224" y="62" font-size="12">1 POST /api/orders</text>
+<rect x="30" y="220" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="42" y="242" font-weight="bold">routes/products.js</text>
+<text x="42" y="260" font-size="12">GET /products, /coupons</text>
+<line x1="430" y1="150" x2="155" y2="220" stroke="#333" marker-end="url(#a)"/>
+<rect x="330" y="220" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="342" y="242" font-weight="bold">routes/orders.js</text>
+<text x="342" y="260" font-size="12">POST /orders</text>
+<text x="342" y="277" font-size="12">POST /orders/:id/cancel</text>
+<line x1="430" y1="150" x2="455" y2="220" stroke="#333" marker-end="url(#a)"/>
+<rect x="630" y="220" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="642" y="242" font-weight="bold">routes/customers.js</text>
+<text x="642" y="260" font-size="12">customers, settle</text>
+<line x1="430" y1="150" x2="755" y2="220" stroke="#333" marker-end="url(#a)"/>
+<rect x="920" y="220" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="932" y="242" font-weight="bold">routes/reports.js</text>
+<text x="932" y="260" font-size="12">reports, pricing, admin</text>
+<line x1="430" y1="150" x2="1045" y2="220" stroke="#333" marker-end="url(#a)"/>
+<text x="30" y="345" font-size="16" font-weight="bold">lib/ (numbers show the order placement steps)</text>
+<rect x="30" y="370" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="42" y="392" font-weight="bold">store.js</text>
+<text x="42" y="410" font-size="12">2 read()  9 appendAudit(), write()</text>
+<rect x="330" y="370" width="250" height="70" rx="8" fill="#ffe0b2" stroke="#e65100" stroke-width="2"/>
+<text x="342" y="392" font-weight="bold">inventory.js</text>
+<text x="342" y="410" font-size="12">3 find(), check()  7 reserve()</text>
+<text x="342" y="427" font-size="12">release() on cancel</text>
+<rect x="630" y="370" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="642" y="392" font-weight="bold">pricing.js</text>
+<text x="642" y="410" font-size="12">4 subtotal(), computeTotals()</text>
+<rect x="920" y="370" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="932" y="392" font-weight="bold">coupons.js</text>
+<text x="932" y="410" font-size="12">5 normalizeCode(), validate()</text>
+<rect x="30" y="490" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="42" y="512" font-weight="bold">ledger.js</text>
+<text x="42" y="530" font-size="12">6 chargeOrderToKhata()</text>
+<text x="42" y="547" font-size="12">(Khata orders only)</text>
+<rect x="330" y="490" width="250" height="70" rx="8" fill="#ffe0b2" stroke="#e65100" stroke-width="2"/>
+<text x="342" y="512" font-weight="bold">orders.js</text>
+<text x="342" y="530" font-size="12">8 add()  </text>
+<text x="342" y="547" font-size="12">cancel() highlighted</text>
+<rect x="630" y="490" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="642" y="512" font-weight="bold">tax.js</text>
+<text x="642" y="530" font-size="12">GST rates and split</text>
+<rect x="920" y="490" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="932" y="512" font-weight="bold">invoice.js</text>
+<text x="932" y="530" font-size="12">render()</text>
+<rect x="630" y="600" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="642" y="622" font-weight="bold">reports.js</text>
+<text x="642" y="640" font-size="12">dashboard, GST reconciliation</text>
+<rect x="920" y="600" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="932" y="622" font-weight="bold">dates.js</text>
+<text x="932" y="640" font-size="12">today(), normalizeDateKey()</text>
+<path d="M455 290V370" stroke="#333" fill="none" marker-end="url(#a)"/><text x="465" y="325" font-size="12">orders.js route calls lib/ for steps 2-9</text>
+<line x1="455" y1="440" x2="455" y2="490" stroke="#333" marker-end="url(#a)"/>
+<text x="465" y="470" font-size="12">cancel() calls release()</text>
+<rect x="30" y="640" width="250" height="70" rx="8" fill="#e8eef7" stroke="#456" stroke-width="1"/>
+<text x="42" y="662" font-weight="bold">data/db.json</text>
+<text x="42" y="680" font-size="12">products, orders, customers</text>
+<path d="M30 405H15V675H30" stroke="#333" fill="none" marker-end="url(#a)"/><text x="40" y="630" font-size="12">store.js reads and writes</text>
+<rect x="330" y="720" width="22" height="16" fill="#ffe0b2" stroke="#e65100"/><text x="362" y="733">Ticket 3: lib/inventory.js and cancel in lib/orders.js</text>
+<rect x="330" y="748" width="22" height="16" fill="#e8eef7" stroke="#456"/><text x="362" y="761">Other modules. 10: the route returns 201 with the order</text></svg>
