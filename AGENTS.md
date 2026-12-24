@@ -26,4 +26,4 @@ Use `node:test` and `node:assert`. Name files `*.test.js`. Keep data in memory a
 No documented convention. Use short imperative messages, such as `Fix stock restore on cancel`. Describe the bug, the fix and the test output. Add screenshots for UI changes.
 
 ## Data and Security
-`lib/store.js` rewrites the whole JSON file with no locking. `config.js` contains a hardcoded admin key; do not reuse it or add new secrets. Test by hand on a copy of the project.
+`lib/store.js` rewrites the whole JSON file with no locking. The admin export key must be supplied through the `ADMIN_KEY` environment variable; do not commit secrets. Tests must never write to `data/db.json`.

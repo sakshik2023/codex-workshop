@@ -4,6 +4,7 @@ var store = require('../lib/store');
 var reports = require('../lib/reports');
 var pricing = require('../lib/pricing');
 var coupons = require('../lib/coupons');
+var crypto = require('crypto');
 
 var router = express.Router();
 
@@ -59,7 +60,16 @@ router.post('/pricing/preview', function (req, res) {
 });
 
 router.get('/admin/export', function (req, res) {
-  if (req.query.key != config.adminKey) return res.sendStatus(403);
+  var adminKey = process.env.ADMIN_KEY;
+  var suppliedKey = req.get('x-admin-key');
+  if (!adminKey) return res.status(503).send('Admin export is not configured');
+  if (!suppliedKey) return res.sendStatus(403);
+
+  var expected = Buffer.from(adminKey);
+  var supplied = Buffer.from(suppliedKey);
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+    return res.sendStatus(403);
+  }
   res.json(store.read());
 });
 
