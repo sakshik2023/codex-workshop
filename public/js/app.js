@@ -319,6 +319,12 @@ window.cancelOrder = function (orderId) {
   });
 };
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>\"']/g, function (char) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char];
+  });
+}
+
 function renderKhataTable(customers, settlements) {
   var html = '';
   for (var i = 0; i < customers.length; i++) {
@@ -343,7 +349,7 @@ function renderKhataTable(customers, settlements) {
     var s = settlements[j];
     feedHtml += '<div class="settlement-card">' +
       '<div class="settlement-card-top"><span>' + s.customerName + '</span><span style="color:#15803d">+' + fmtMoney(s.amount) + '</span></div>' +
-      '<div class="settlement-card-sub">' + s.date + ' · ' + String(s.mode).toUpperCase() + ' · ' + (s.note || '') + '</div>' +
+      '<div class="settlement-card-sub">' + s.date + ' · ' + String(s.mode).toUpperCase() + ' · ' + escapeHtml(s.note || '') + '</div>' +
       '</div>';
   }
   document.getElementById('settlements-list').innerHTML = feedHtml || '<div class="prod-cat">No settlements logged yet.</div>';
